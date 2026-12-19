@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace ConsoleApp1
 {
@@ -23,21 +24,26 @@ namespace ConsoleApp1
     {
         static List<Expense> expenses = new List<Expense>();
 
+        static string filePath = "Expenses.csv";
+
         static void Main(string[] args)
         {
+            LoadExpenses();
+
             int choice = 0;
 
             do
             {
-                Console.WriteLine("\n===== EXPENSE MANAGEMENT SYSTEM =====");
-                Console.WriteLine("1. Add Expense");
-                Console.WriteLine("2. View Expenses");
-                Console.WriteLine("3. Delete Expense");
-                Console.WriteLine("4. Total Expenses");
-                Console.WriteLine("5. Exit");
-
                 try
                 {
+                    Console.WriteLine("\n===== EXPENSE MANAGEMENT SYSTEM =====");
+                    Console.WriteLine("1. Add Expense");
+                    Console.WriteLine("2. View Expenses");
+                    Console.WriteLine("3. Delete Expense");
+                    Console.WriteLine("4. Total Expenses");
+                    Console.WriteLine("5. Save Expenses");
+                    Console.WriteLine("6. Exit");
+
                     Console.Write("\nEnter your choice: ");
                     choice = Convert.ToInt32(Console.ReadLine());
 
@@ -60,6 +66,11 @@ namespace ConsoleApp1
                             break;
 
                         case 5:
+                            SaveExpenses();
+                            break;
+
+                        case 6:
+                            SaveExpenses();
                             Console.WriteLine("Thank you!");
                             break;
 
@@ -77,8 +88,10 @@ namespace ConsoleApp1
                     Console.WriteLine("Error: " + ex.Message);
                 }
 
-            } while (choice != 5);
+            } while (choice != 6);
         }
+
+        // ADD EXPENSE
 
         static void AddExpense()
         {
@@ -102,6 +115,12 @@ namespace ConsoleApp1
                 Console.Write("Enter Amount: ");
                 double amount = Convert.ToDouble(Console.ReadLine());
 
+                if (amount <= 0)
+                {
+                    Console.WriteLine("Amount must be greater than zero!");
+                    return;
+                }
+
                 Console.Write("Enter Description: ");
                 string description = Console.ReadLine();
 
@@ -109,17 +128,17 @@ namespace ConsoleApp1
 
                 expenses.Add(expense);
 
+                SaveExpenses();
+
                 Console.WriteLine("Expense added successfully!");
             }
             catch (FormatException)
             {
-                Console.WriteLine("Invalid input! Please enter correct values.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error: " + ex.Message);
+                Console.WriteLine("Invalid input!");
             }
         }
+
+        // VIEW EXPENSES
 
         static void ViewExpenses()
         {
@@ -140,6 +159,8 @@ namespace ConsoleApp1
             }
         }
 
+        // DELETE EXPENSE
+
         static void DeleteExpense()
         {
             try
@@ -152,6 +173,9 @@ namespace ConsoleApp1
                 if (expense != null)
                 {
                     expenses.Remove(expense);
+
+                    SaveExpenses();
+
                     Console.WriteLine("Expense deleted successfully!");
                 }
                 else
@@ -161,9 +185,11 @@ namespace ConsoleApp1
             }
             catch (FormatException)
             {
-                Console.WriteLine("Invalid ID! Enter numbers only.");
+                Console.WriteLine("Invalid ID!");
             }
         }
+
+        // TOTAL EXPENSES
 
         static void TotalExpenses()
         {
@@ -171,10 +197,70 @@ namespace ConsoleApp1
 
             foreach (Expense expense in expenses)
             {
-                total = total + expense.Amount;
+                total += expense.Amount;
             }
 
             Console.WriteLine("Total Expenses: Rs." + total);
+        }
+
+        // SAVE EXPENSES TO FILE
+
+        static void SaveExpenses()
+        {
+            using (StreamWriter writer = new StreamWriter(filePath))
+            {
+                foreach (Expense expense in expenses)
+                {
+                    writer.WriteLine(
+                        expense.Id + "," +
+                        expense.Category + "," +
+                        expense.Amount + "," +
+                        expense.Description);
+                }
+            }
+
+            Console.WriteLine("Data saved successfully!");
+        }
+
+        // LOAD EXPENSES FROM FILE
+
+        static void LoadExpenses()
+        {
+            if (File.Exists(filePath))
+            {
+                using (StreamReader reader = new StreamReader(filePath))
+                {
+                    string line;
+
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        string[] data = line.Split(',');
+
+                        if (data.Length == 4)
+                        {
+                            int id = Convert.ToInt32(data[0]);
+                            string category = data[1];
+                            double amount = Convert.ToDouble(data[2]);
+                            string description = data[3];
+
+                            Expense expense = new Expense(
+                                id, category, amount, description);
+
+                            expenses.Add(expense);
+                        }
+                    }
+                }
+
+                Console.WriteLine("Previous expenses loaded successfully!");
+            }
+            else
+            {
+                using (File.Create(filePath))
+                {
+                }
+
+                Console.WriteLine("New expense file created!");
+            }
         }
     }
 }
